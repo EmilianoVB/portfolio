@@ -12,7 +12,8 @@
 .work-list > div:first-child { padding-top: 0; border: 0; }
 .work-list dt { font: 700 .65rem var(--mono); text-transform: uppercase; color: var(--red); letter-spacing: .08em; margin-bottom: 9px; }
 .work-list dd { font-size: .98rem; line-height: 1.65; }
-.research-note { font-size: .88rem; color: #666; }
+.research-poster figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; line-height: 1.7; }
+.research-poster a { color: var(--ink); text-underline-offset: 3px; }
 .explore-link:focus-visible, summary:focus-visible { outline: 2px solid var(--red); outline-offset: 5px; }
 @media (max-width: 900px) { .swarm-hero { gap: 24px; }.contribution-layout { gap: 32px; } }
 @media (max-width: 760px) { .swarm-hero { grid-template-columns: 1fr; gap: 32px; }.hero-robot img { aspect-ratio: 1.6; }.contribution-layout { grid-template-columns: 1fr; gap: 28px; }.section-intro { max-width: 27ch; }.next-heading br { display: none; } }
@@ -35,7 +36,7 @@
 .cad-actions button:hover:enabled { border-color: var(--red); }
 .cad-viewer :focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .swarm-video { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; background: #17242b; border: 1px solid var(--rule); }
-.schematic-intro { max-width: 70ch; line-height: 1.7; margin-bottom: 24px; font-size: .98rem; }
+.detail-intro { max-width: 78ch; line-height: 1.7; margin-bottom: 24px; font-size: .98rem; }
 
 .cad-actions { align-items: center; }
 .shell-label { font: .65rem var(--mono); }
