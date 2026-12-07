@@ -26,7 +26,6 @@
 
   const descriptions = {
     legged: ['Quadruped & Bipedal Robots', 'I’m working on quadruped and bipedal robots in collaboration with Rutgers and Caltech.'],
-    humanoid: ['Compact Humanoid Animatronic', 'I’m working on a compact humanoid animatronic.'],
     teleoperation: ['Teleoperation Device', 'I’m developing a teleoperation device.']
   };
   const dialog = document.getElementById('current-dialog');

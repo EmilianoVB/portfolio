@@ -1,0 +1,51 @@
+.biped-hero {
+  --page-gradient: linear-gradient(135deg, #0e1c2b, #183b53);
+  padding-bottom: 50px;
+}
+
+.biped-hero .grid-2,
+.biped-design {
+  align-items: center;
+  gap: clamp(24px, 4vw, 52px);
+}
+
+.biped-intro {
+  max-width: 41ch;
+  color: #d7e1e8;
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.biped-clip {
+  min-width: 0;
+}
+
+.biped-clip video {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  background: #0b1420;
+}
+
+.biped-clip figcaption {
+  color: #555;
+  line-height: 1.5;
+}
+
+.biped-hero .biped-clip video {
+  border-color: #4b6478;
+}
+
+.biped-hero figcaption {
+  color: #d7e1e8;
+}
+
+.biped-turns {
+  margin-top: 28px;
+}
+
+@media (max-width: 380px) {
+  .s-header .s-label {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WDI-inspired Bipedal Animatronic · Emiliano VB</title>
+  <meta name="description" content="A compact walking animatronic with shortened leg linkages, tested in MuJoCo, Newton, and Disney Research’s Kamino solver.">
+  <link rel="canonical" href="https://www.emilianovb.com/bipedal-animatronic/">
+  <link rel="icon" href="../favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/project-page.css">
+  <link rel="stylesheet" href="project.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Project navigation">
+    <div class="nav-inner">
+      <a href="../#live" class="nav-back"><span class="arrow" aria-hidden="true">←</span>Active projects</a>
+    </div>
+  </nav>
+
+  <header class="page-hero biped-hero">
+    <div class="wrap grid-2">
+      <div>
+        <h1 class="page-title">WDI-inspired Bipedal Animatronic</h1>
+        <p class="biped-intro">Walt Disney Imagineering’s <a href="https://disneyexperiences.com/nvidia-gtc-olaf-robotic-character/">walking characters</a> made me want to build one of my own. I took on this biped to put my mechanism design experience to work and learn how to simulate and tune its gait.</p>
+      </div>
+      <figure class="biped-clip">
+        <video controls playsinline preload="none" width="960" height="704" poster="kamino-straight.webp" src="kamino-straight.mp4" aria-labelledby="straight-caption"></video>
+        <figcaption id="straight-caption">Kamino · Straight walking at a 2.0 cm/s command</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <main>
+    <section class="lead" aria-labelledby="design-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="design-title">Mechanism and first walking tests</h2><div class="s-rule"></div></div>
+        <div class="grid-2 biped-design">
+          <div class="prose">
+            <p>I adapted <a href="https://github.com/XRobots/YouCanBuildBiPed">James Bruton’s open-source biped</a>, shortening the leg links from 85 to 65 mm to fit the character while keeping the curved soles and single-servo steering.</p>
+            <p>I started with Newton’s MuJoCo solver and trained a policy to make small adjustments to the original gait. It passed all 32 short straight-walking tests, averaging 32.7 cm over 12 scored seconds across four speed commands.</p>
+          </div>
+          <figure class="biped-clip">
+            <video controls playsinline preload="none" width="960" height="720" poster="mujoco-straight.webp" src="mujoco-straight.mp4" aria-labelledby="mujoco-caption"></video>
+            <figcaption id="mujoco-caption">MuJoCo in Newton · One trial from the 32-case test suite</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="kamino-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="kamino-title">Walking and turning in Kamino</h2><div class="s-rule"></div></div>
+        <div class="prose">
+          <p>For the latest simulations, I used <a href="https://disneyresearch.github.io/kamino-site/">Kamino</a>, a GPU solver developed by Disney Research with NVIDIA for complex multibody physics. Kamino let me model the four closed loops in the leg linkages directly and test foot contact with the CAD geometry.</p>
+          <p>The biped passed all 24 short trials, covering straight walking, turns in both directions, and stopping. It stayed upright in all eight 60-second trials, with three staying within the lateral drift limit.</p>
+        </div>
+        <div class="grid-2 biped-turns">
+          <figure class="biped-clip">
+            <video controls playsinline preload="none" width="960" height="704" poster="kamino-turn-negative.webp" src="kamino-turn-negative.mp4" aria-labelledby="negative-caption"></video>
+            <figcaption id="negative-caption">Kamino · Negative steering command</figcaption>
+          </figure>
+          <figure class="biped-clip">
+            <video controls playsinline preload="none" width="960" height="704" poster="kamino-turn-positive.webp" src="kamino-turn-positive.mp4" aria-labelledby="positive-caption"></video>
+            <figcaption id="positive-caption">Kamino · Positive steering command</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="build-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="build-title">Next step · Physical build</h2><div class="s-rule"></div></div>
+        <p class="prose">I’ll build the bare mechanism first, measure mass and traction, then calibrate the servos and run supported walking tests before fitting the character shell.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-mono">Emiliano Villicana Brugada</span>
+      <span class="footer-mono"><a href="../#live">← Active projects</a></span>
+      <span class="footer-mono">&copy; 2026</span>
+    </div>
+  </footer>
+</body>
+</html>
