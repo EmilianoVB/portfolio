@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Drone Payload Event Estimator · Emiliano VB</title>
-  <meta name="description" content="A MATLAB project that uses continuous and discrete controls to detect payload pickups and drop-offs in simulated drone telemetry.">
+  <meta name="description" content="Estimating payload pickups and drop-offs from quadrotor telemetry with a vertical force balance and a sampled motor model in MATLAB.">
   <link rel="canonical" href="https://www.emilianovb.com/drone-payload/">
   <link rel="icon" href="../favicon.ico">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/project-page.css">
-  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="project.css?v=3">
 </head>
 <body>
   <nav class="nav" aria-label="Project navigation">
@@ -26,67 +26,67 @@
           <span class="sep" aria-hidden="true">/</span><span class="meta-text">The Invisible Payload</span>
         </div>
         <h1 class="page-title">Drone Payload Event Estimator</h1>
-        <p class="payload-intro">Detecting pickups and drop-offs from the flight data a drone already records.</p>
+        <p class="payload-intro">Detecting changes in mass from a drone’s response to thrust.</p>
         <div class="tags">
           <span class="tag">MATLAB</span><span class="tag">Classical Controls</span><span class="tag">Discrete Controls</span>
         </div>
       </div>
-      <figure class="hero-trace">
-        <a href="flight-acceleration.png">
-          <img src="flight-acceleration.png" width="1020" height="511" alt="Two SkyJEPA flight traces show a similar dip in vertical acceleration. One flight picked up a payload and the other was maneuvering with no payload change.">
-        </a>
-        <figcaption>Two simulator flights, sampled at 20 Hz</figcaption>
-      </figure>
+      <div class="force-model">
+        <p>Vertical force balance</p>
+        <math display="block" aria-label="Vertical thrust minus weight equals mass times vertical acceleration">
+          <msub><mi>T</mi><mi>z</mi></msub><mo>−</mo><mi>m</mi><mi>g</mi><mo>=</mo><mi>m</mi><msub><mi>a</mi><mi>z</mi></msub>
+        </math>
+        <p>Vertical thrust − weight = mass × vertical acceleration</p>
+      </div>
     </div>
   </header>
   <main>
     <section class="lead" aria-labelledby="problem-title">
       <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="problem-title">The opportunity</h2><div class="s-rule"></div></div>
+        <div class="s-header"><h2 class="s-label" id="problem-title">Mass and vertical motion</h2><div class="s-rule"></div></div>
         <div class="prose">
-          <p>A pickup makes a drone heavier, so the same thrust produces less upward acceleration. Ordinary maneuvers can produce a similar dip. I replayed simulated SkyJEPA flights in MATLAB to see whether telemetry alone could reveal what happened and when. The payload labels were withheld during replay.</p>
+          <p>A heavier drone accelerates less under the same upward thrust. A maneuver can produce the same dip. I use SkyJEPA simulation logs to estimate acceleration from changes in vertical velocity and thrust from motor commands and attitude. The force balance leaves out drag.</p>
         </div>
       </div>
     </section>
     <section aria-labelledby="method-title">
       <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="method-title">Separating pickups from maneuvers</h2><div class="s-rule"></div></div>
-        <p class="prose">V1 flagged sudden acceleration changes after accounting for motor commands and tilt. V2 estimates vertical thrust with a first-order motor model, then looks for a change that persists for two samples. A score can trigger an alert when it leaves the shaded band.</p>
-        <ul class="trace-key" aria-label="Plot legend">
-          <li><span class="key-marker key-v1" aria-hidden="true"></span>V1 score</li>
-          <li><span class="key-marker key-v2" aria-hidden="true"></span>V2 score</li>
-        </ul>
-        <div class="trace-pair">
-          <figure class="trace-figure">
-            <a href="pickup-scores.png">
-              <img src="pickup-scores.png" width="900" height="555" loading="lazy" alt="At a labeled pickup, both detectors cross the alert threshold. The V2 score crosses 76 milliseconds after the pickup.">
+        <div class="s-header"><h2 class="s-label" id="method-title">Motor lag</h2><div class="s-rule"></div></div>
+        <div class="controls-pair">
+          <div class="prose">
+            <p>Thrust takes time to follow a motor command. I model that lag with a first-order system and a 60 ms time constant. Every 50 ms, I carry over about 43% of the previous estimate and add 57% of the motor command held during that interval.</p>
+            <p>I use the drone’s attitude to project the estimate onto the vertical axis.</p>
+          </div>
+          <figure class="controls-figure">
+            <a href="motor-step.png">
+              <img src="motor-step.png" width="1080" height="548" loading="lazy" alt="The motor command jumps from zero to one. The modeled thrust rises exponentially, with points every 50 milliseconds.">
             </a>
-            <figcaption><strong>Labeled pickup</strong><span>0 ms marks the known pickup time.</span></figcaption>
+            <figcaption>The model reaches 63% of its final thrust at 60 ms. The dots show the 50 ms samples.</figcaption>
           </figure>
-          <figure class="trace-figure">
-            <a href="maneuver-scores.png">
-              <img src="maneuver-scores.png" width="900" height="555" loading="lazy" alt="During a maneuver with no payload change, V1 crosses the pickup threshold. V2 stays within the shaded band.">
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="decision-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="decision-title">Calling a pickup or drop-off</h2><div class="s-rule"></div></div>
+        <div class="controls-pair">
+          <div class="prose">
+            <p>I divide <span class="signal-term"><i>g</i> + <i>a</i><sub>z</sub></span> by estimated vertical thrust and multiply by a fixed thrust scale. Under the force balance, that signal tracks inverse mass. It falls at pickup and rises at drop-off.</p>
+            <p>At each update I compare the two latest samples with the mean of the four before them. Both must be below the lower threshold for a pickup or above the upper threshold for a drop-off.</p>
+          </div>
+          <figure class="controls-figure">
+            <a href="pickup-decision.png">
+              <img src="pickup-decision.png" width="1080" height="548" loading="lazy" alt="Four reference samples sit near 12.2 meters per second squared. Two samples after pickup fall below the threshold. The second sample is circled at 76 milliseconds.">
             </a>
-            <figcaption><strong>Maneuver with no payload change</strong><span>0 ms marks the V1 false alert.</span></figcaption>
+            <figcaption>SkyJEPA pickup. The dashed threshold comes from the four orange samples. The second green sample triggers the alert at 76 ms.</figcaption>
           </figure>
         </div>
       </div>
     </section>
     <section aria-labelledby="results-title">
       <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="results-title">What changed across 200 flights</h2><div class="s-rule"></div></div>
-        <p class="prose">V2 caught 37 more events and cut false alerts by 81%. Median detection delay rose from 46.6 to 97.2 ms, within the 100 ms target.</p>
-        <dl class="payload-highlights">
-          <div><dt>Events classified correctly</dt><dd>161 / 163</dd></div>
-          <div><dt>Alert precision</dt><dd>84.7%</dd></div>
-          <div><dt>No-event false-alarm rate</dt><dd>10.8%</dd></div>
-        </dl>
-        <figure class="trace-figure totals-figure">
-          <a href="alert-counts.png">
-            <img src="alert-counts.png" width="1170" height="495" loading="lazy" alt="On the same 200 flights, V1 registered 124 correct detections and 154 false alerts. V2 registered 161 correct detections and 29 false alerts.">
-          </a>
-          <figcaption>Simulated flights reserved from V2 tuning. Formal acceptance requires fresh evaluation data.</figcaption>
-        </figure>
+        <div class="s-header"><h2 class="s-label" id="results-title">Flight replay</h2><div class="s-rule"></div></div>
+        <p class="prose">V1 flagged single-sample jumps in acceleration after adjusting for motor commands and tilt. With the motor model and two-sample rule, V2 cut false alerts from 154 to 29 on the same 200 simulated development flights. It correctly classified 161 of 163 events with a median delay of 97 ms.</p>
         <div class="payload-links">
           <a class="mono-link" href="https://huggingface.co/datasets/edgarmoreau/skyjepa-mission-5k/tree/ef3ec47cb9ba1d1ef4b412b709e568e60ef223f6">SkyJEPA dataset <span class="arrow" aria-hidden="true">↗</span></a>
         </div>
