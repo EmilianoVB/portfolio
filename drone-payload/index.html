@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drone Payload Event Estimator · Emiliano VB</title>
+  <meta name="description" content="A MATLAB project that uses continuous and discrete controls to detect payload pickups and drop-offs in simulated drone telemetry.">
+  <link rel="canonical" href="https://www.emilianovb.com/drone-payload/">
+  <link rel="icon" href="../favicon.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/project-page.css">
+  <link rel="stylesheet" href="project.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Project navigation">
+    <div class="nav-inner">
+      <a href="../#live" class="nav-back"><span class="arrow" aria-hidden="true">←</span>Active projects</a>
+      <span class="nav-meta">Controls project</span>
+    </div>
+  </nav>
+  <header class="page-hero payload-hero">
+    <div class="wrap payload-hero-grid">
+      <div>
+        <div class="page-eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span><span>In progress</span>
+          <span class="sep" aria-hidden="true">/</span><span class="meta-text">The Invisible Payload</span>
+        </div>
+        <h1 class="page-title">Drone Payload Event Estimator</h1>
+        <p class="payload-intro">Can a drone’s motion reveal when it picks up or drops off a payload?</p>
+        <div class="tags">
+          <span class="tag">MATLAB</span><span class="tag">Classical Controls</span><span class="tag">Discrete Controls</span>
+        </div>
+      </div>
+      <img class="payload-illustration" src="../assets/live-payload-estimator.svg" alt="" width="420" height="180">
+    </div>
+  </header>
+  <main>
+    <section class="lead" aria-labelledby="problem-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="problem-title">The problem and opportunity</h2><div class="s-rule"></div></div>
+        <div class="prose">
+          <p>I’m developing an estimator that uses drone telemetry to infer whether and when a payload is picked up or dropped off, with payload status withheld from the estimator. I use the simulated SkyJEPA mission dataset to study these events across different flight conditions.</p>
+          <p>A payload change affects how a drone accelerates, but ordinary maneuvers can look similar. The opportunity is to identify the event using telemetry the drone already records.</p>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="method-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="method-title">From V1 to V2</h2><div class="s-rule"></div></div>
+        <ul class="bullets">
+          <li><strong>V1 · Acceleration jumps</strong>I replayed simulated flights in MATLAB and flagged sudden changes in vertical acceleration after accounting for motor commands and tilt. Maneuvers still triggered too many false alerts.</li>
+          <li><strong>V2 · Confirmed change under thrust</strong>I added a first-order model of motor lag, adjusted gravity-corrected acceleration for estimated vertical thrust, and required two consecutive samples to agree before calling a pickup or drop-off.</li>
+        </ul>
+      </div>
+    </section>
+    <section aria-labelledby="results-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="results-title">Results</h2><div class="s-rule"></div></div>
+        <p class="prose">On the same 200 simulated flights, V2 correctly detected and classified 161 of 163 events, up from 124 for V1, and cut false alerts from 154 to 29.</p>
+        <dl class="payload-highlights">
+          <div><dt>Typed recall</dt><dd>98.8%</dd></div>
+          <div><dt>Fewer false alerts</dt><dd>81%</dd></div>
+          <div><dt>Median detection delay</dt><dd>97.2 ms</dd></div>
+        </dl>
+        <figure class="fig comparison-figure">
+          <a href="v1-v2.png" aria-label="Open the full-size V1 versus V2 comparison plot">
+            <img src="v1-v2.png" width="1924" height="1025" loading="lazy" alt="V2 raised recall from 76.1% to 98.8% and precision from 44.6% to 84.7%. The no-event false-alarm rate fell from 45.9% to 10.8%, while median delay rose from 46.6 to 97.2 milliseconds.">
+            <span class="chart-open">Open full-size plot <span aria-hidden="true">↗</span></span>
+          </a>
+          <figcaption>MATLAB replay on flights reserved from V2 tuning. Formal acceptance requires fresh evaluation flights.</figcaption>
+        </figure>
+        <div class="payload-links">
+          <a class="mono-link" href="https://huggingface.co/datasets/edgarmoreau/skyjepa-mission-5k/tree/ef3ec47cb9ba1d1ef4b412b709e568e60ef223f6">SkyJEPA dataset <span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-mono">Emiliano Villicana Brugada</span>
+      <span class="footer-mono"><a href="../#live">← Active projects</a></span>
+      <span class="footer-mono">&copy; 2026</span>
+    </div>
+  </footer>
+</body>
+</html>
