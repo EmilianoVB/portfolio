@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Drone Payload Event Estimator · Emiliano VB</title>
-  <meta name="description" content="Estimating payload pickups and drop-offs from quadrotor telemetry with a vertical force balance and a sampled motor model in MATLAB.">
+  <meta name="description" content="Detecting quadrotor payload pickups and drop-offs from simulated flight telemetry using a vertical force balance and a sampled actuator model in MATLAB.">
   <link rel="canonical" href="https://www.emilianovb.com/drone-payload/">
   <link rel="icon" href="../favicon.ico">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/project-page.css">
-  <link rel="stylesheet" href="project.css?v=3">
+  <link rel="stylesheet" href="project.css?v=4">
 </head>
 <body>
   <nav class="nav" aria-label="Project navigation">
@@ -22,74 +22,151 @@
     <div class="wrap payload-hero-grid">
       <div>
         <div class="page-eyebrow">
-          <span class="pulse-dot" aria-hidden="true"></span><span>In progress</span>
-          <span class="sep" aria-hidden="true">/</span><span class="meta-text">The Invisible Payload</span>
+          <span class="pulse-dot" aria-hidden="true"></span><span>The Invisible Payload</span>
         </div>
         <h1 class="page-title">Drone Payload Event Estimator</h1>
-        <p class="payload-intro">Detecting changes in mass from a drone’s response to thrust.</p>
+        <p class="payload-intro">I built a MATLAB detector for payload pickups and drop-offs. It reads motor commands, attitude, and vertical velocity from simulated quadrotor flights.</p>
         <div class="tags">
-          <span class="tag">MATLAB</span><span class="tag">Classical Controls</span><span class="tag">Discrete Controls</span>
+          <span class="tag">MATLAB</span><span class="tag">Sampled-data controls</span><span class="tag">Simulation</span>
         </div>
       </div>
-      <div class="force-model">
-        <p>Vertical force balance</p>
-        <math display="block" aria-label="Vertical thrust minus weight equals mass times vertical acceleration">
-          <msub><mi>T</mi><mi>z</mi></msub><mo>−</mo><mi>m</mi><mi>g</mi><mo>=</mo><mi>m</mi><msub><mi>a</mi><mi>z</mi></msub>
-        </math>
-        <p>Vertical thrust − weight = mass × vertical acceleration</p>
+      <div class="payload-summary">
+        <p>200 simulated development flights</p>
+        <dl>
+          <div><dt>Typed recall</dt><dd>98.8%</dd></div>
+          <div><dt>Alert precision</dt><dd>84.7%</dd></div>
+          <div><dt>Median delay</dt><dd>97.2 <small>ms</small></dd></div>
+        </dl>
       </div>
     </div>
   </header>
   <main>
-    <section class="lead" aria-labelledby="problem-title">
+    <nav class="wrap payload-jumps" aria-label="On this page">
+      <a href="#model">Controls model</a>
+      <a href="#detector">Event detection</a>
+      <a href="#results">Flight results</a>
+      <a href="#history">Project history</a>
+    </nav>
+
+    <section class="lead" id="model" aria-labelledby="model-title">
       <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="problem-title">Mass and vertical motion</h2><div class="s-rule"></div></div>
+        <div class="s-header"><h2 class="s-label" id="model-title">Controls model</h2><div class="s-rule"></div></div>
+        <div class="controls-pair">
+          <div class="prose">
+            <h3>Vertical force balance</h3>
+            <p>A heavier quadrotor accelerates less under the same upward thrust. Tilting or throttling down can cause a similar dip. I use the motor commands and attitude to estimate how much thrust acts upward before I look for a change in mass.</p>
+            <div class="equations">
+              <math display="block" aria-label="Mass times vertical acceleration equals vertical thrust minus weight plus vertical disturbance force">
+                <mi>m</mi><msub><mi>a</mi><mi>z</mi></msub><mo>=</mo><msub><mi>T</mi><mi>z</mi></msub><mo>−</mo><mi>m</mi><mi>g</mi><mo>+</mo><msub><mi>d</mi><mi>z</mi></msub>
+              </math>
+              <math display="block" aria-label="Gravity plus vertical acceleration divided by vertical thrust is approximately inverse mass">
+                <mfrac><mrow><mi>g</mi><mo>+</mo><msub><mi>a</mi><mi>z</mi></msub></mrow><msub><mi>T</mi><mi>z</mi></msub></mfrac><mo>≈</mo><mfrac><mn>1</mn><mi>m</mi></mfrac>
+              </math>
+            </div>
+            <p>I take up as positive. In the force balance, <var>m</var> is total mass, <var>T</var><sub>z</sub> is upward thrust, <var>g</var> is 9.81 m/s², and <var>d</var><sub>z</sub> accounts for forces the detector leaves out, such as drag. When those forces are small relative to thrust, the ratio falls at pickup and rises at drop-off.</p>
+          </div>
+          <figure class="controls-figure">
+            <a href="flight-acceleration.png"><img src="flight-acceleration.png" width="1020" height="511" loading="lazy" alt="Vertical acceleration dips in both a logged pickup and a maneuver without a payload change."></a>
+            <figcaption>Vertical acceleration dips by roughly the same amount in the pickup and the maneuver with no payload change.</figcaption>
+          </figure>
+        </div>
+
+        <div class="controls-pair model-step">
+          <div class="prose">
+            <h3>Sample timing and motor lag</h3>
+            <p>Each 10 s SkyJEPA flight has 201 state samples and 200 motor command intervals, spaced 50 ms apart. At sample <var>k</var>, I compute vertical acceleration from the two latest world-frame vertical velocities. I sum the four motor commands from the interval that just ended to get <var>u</var><sub>k−1</sub>.</p>
+            <div class="equations">
+              <math display="block" aria-label="Vertical acceleration at k equals the change in vertical velocity over the sample period">
+                <msub><mi>a</mi><mrow><mi>z</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>v</mi><mrow><mi>z</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>−</mo><msub><mi>v</mi><mrow><mi>z</mi><mo>,</mo><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><msub><mi>T</mi><mi>s</mi></msub></mfrac>
+              </math>
+              <math display="block" aria-label="The transfer function from summed command to actuator state is one over one plus tau s">
+                <mfrac><mrow><mi>Q</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow><mrow><mi>U</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>τ</mi><mi>s</mi></mrow></mfrac>
+              </math>
+              <math display="block" aria-label="Actuator state at k equals alpha times the prior state plus one minus alpha times the last command">
+                <msub><mi>q</mi><mi>k</mi></msub><mo>=</mo><mi>α</mi><msub><mi>q</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo>)</mo><msub><mi>u</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub>
+              </math>
+            </div>
+            <p>I model the thrust proxy <var>q</var> as a first-order lag. With each command held over its interval (a zero-order hold), <var>α</var> = exp(−<var>T</var><sub>s</sub>/<var>τ</var>) ≈ 0.435 for a 50 ms sample period and a 60 ms time constant. I initialize the filter with the first completed command of each flight.</p>
+          </div>
+          <figure class="controls-figure">
+            <a href="motor-step.png"><img src="motor-step.png" width="1080" height="548" loading="lazy" alt="A unit command step produces a first-order rise, with thrust proxy samples at 50 ms intervals."></a>
+            <figcaption>For a step from zero to one, the model reaches 56.5% of its final value at the first 50 ms sample. The continuous response reaches 63.2% at 60 ms, one time constant after the step.</figcaption>
+          </figure>
+        </div>
+
+        <div class="prose model-step">
+          <h3>Vertical thrust and inverse mass</h3>
+          <p>From the logged attitude, I take the vertical component <var>b</var><sub>k</sub> of the drone’s body-up vector. I average that component at the start and end of the interval, then multiply by <var>q</var><sub>k</sub> to get the vertical thrust proxy <var>c</var><sub>k</sub> in command units.</p>
+          <div class="equations equation-pair">
+            <math display="block" aria-label="Projected command equals actuator state times the average of the two body-up projections">
+              <msub><mi>c</mi><mi>k</mi></msub><mo>=</mo><msub><mi>q</mi><mi>k</mi></msub><mfrac><mrow><msub><mi>b</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>b</mi><mi>k</mi></msub></mrow><mn>2</mn></mfrac>
+            </math>
+            <math display="block" aria-label="The normalized acceleration equals the reference projected command times gravity plus vertical acceleration divided by projected command">
+              <msub><mi>x</mi><mi>k</mi></msub><mo>=</mo><msub><mi>c</mi><mtext>ref</mtext></msub><mfrac><mrow><mi>g</mi><mo>+</mo><msub><mi>a</mi><mrow><mi>z</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow><msub><mi>c</mi><mi>k</mi></msub></mfrac>
+            </math>
+          </div>
+          <p>I use the median positive projected command from the training flights as <var>c</var><sub>ref</sub>, so <var>x</var><sub>k</sub> stays in m/s². If projected command tracks thrust, <var>x</var><sub>k</sub> tracks changes in inverse mass. Estimating the payload’s mass in kilograms would require calibrating command against thrust.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="detector" aria-labelledby="detector-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="detector-title">Event detection</h2><div class="s-rule"></div></div>
+        <div class="controls-pair">
+          <div class="prose">
+            <h3>Two-sample confirmation</h3>
+            <ol class="detection-steps">
+              <li>Average samples <var>k</var>−5 through <var>k</var>−2 to set the reference for the two latest samples. Skip the window if any of its six samples is missing or its projected command is below half of <var>c</var><sub>ref</sub>.</li>
+              <li>Subtract the reference mean from each of the last two samples. If both differences have the same sign, use the one closer to zero as the score. Otherwise, score zero. A score of −1 m/s² or lower qualifies as a pickup. A score of +1 m/s² or higher qualifies as a drop-off.</li>
+              <li>Alert at sample <var>k</var> when a qualifying score follows a score inside the threshold band or a skipped window. Each decision uses the telemetry through <var>k</var> and settings fixed before replay.</li>
+            </ol>
+          </div>
+          <figure class="controls-figure">
+            <a href="pickup-decision.png"><img src="pickup-decision.png" width="1080" height="548" loading="lazy" alt="Four reference samples average about 12.2 meters per second squared. Both confirmation samples drop below the 11.2 cutoff. The second triggers an alert at 76 milliseconds."></a>
+            <figcaption>In SkyJEPA flight <code>val_00086:1</code>, the four reference samples average about 12.2 m/s². The dashed line marks the pickup cutoff, 1 m/s² below that mean. The normalized signal falls below the cutoff at 26 ms and stays below it at 76 ms, when the detector alerts. Both times are measured from the labeled pickup.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" aria-labelledby="results-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="results-title">Flight replay results</h2><div class="s-rule"></div></div>
         <div class="prose">
-          <p>A heavier drone accelerates less under the same upward thrust. A maneuver can produce the same dip. I use SkyJEPA simulation logs to estimate acceleration from changes in vertical velocity and thrust from motor commands and attitude. The force balance leaves out drag.</p>
+          <h3>161 events matched in 200 development flights</h3>
+          <p>I used 4,000 training flights to set the command reference. On 300 validation flights (shards 80–85), I tried 288 combinations of actuator lag, confirmation count, and separate thresholds for pickup and drop-off. Among the combinations that met the tuning targets, I picked the one with the highest typed recall. With those settings fixed, I replayed 200 more validation flights (shards 86–89), including mission flights and aggressive maneuvers.</p>
         </div>
-      </div>
-    </section>
-    <section aria-labelledby="method-title">
-      <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="method-title">Motor lag</h2><div class="s-rule"></div></div>
-        <div class="controls-pair">
-          <div class="prose">
-            <p>Thrust takes time to follow a motor command. I model that lag with a first-order system and a 60 ms time constant. Every 50 ms, I carry over about 43% of the previous estimate and add 57% of the motor command held during that interval.</p>
-            <p>I use the drone’s attitude to project the estimate onto the vertical axis.</p>
-          </div>
-          <figure class="controls-figure">
-            <a href="motor-step.png">
-              <img src="motor-step.png" width="1080" height="548" loading="lazy" alt="The motor command jumps from zero to one. The modeled thrust rises exponentially, with points every 50 milliseconds.">
-            </a>
-            <figcaption>The model reaches 63% of its final thrust at 60 ms. The dots show the 50 ms samples.</figcaption>
-          </figure>
+        <table class="payload-results" aria-label="Current detector performance and targets">
+          <thead><tr><th scope="col">Measure</th><th scope="col">Development result</th><th scope="col">Target</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Typed recall</th><td>98.8% <small>(161/163)</small></td><td>≥85%</td></tr>
+            <tr><th scope="row">Pickup recall</th><td>98.6% <small>(71/72)</small></td><td>≥75%</td></tr>
+            <tr><th scope="row">Drop-off recall</th><td>98.9% <small>(90/91)</small></td><td>≥75%</td></tr>
+            <tr><th scope="row">Alert precision</th><td>84.7% <small>(161/190)</small></td><td>≥80%</td></tr>
+            <tr><th scope="row">No-event flights with an alert</th><td>10.8% <small>(4/37)</small></td><td>≤20%</td></tr>
+            <tr><th scope="row">Median / 90th-percentile delay</th><td>97.2 / 119.1 ms</td><td>≤100 / 200 ms</td></tr>
+          </tbody>
+        </table>
+        <div class="prose">
+          <p>I count the first alert of the correct type from the labeled event time through 250 ms after it. I use the event time as recorded, even when it falls between samples. All other alerts count as false. There were 29 across the 200 flights. The delay figures use the 161 matched alerts.</p>
+          <p>Waiting for the second confirmation sample adds 50 ms. The median delay came in 2.8 ms below the 100 ms target. Both misses were on aggressive flights. Of the five possible scores in each match window, the low-thrust check left one usable score for the missed pickup and none for the missed drop-off.</p>
+          <p>These runs used simulated development flights. Formal acceptance requires a fresh set of flights. Hardware validation is still pending.</p>
         </div>
-      </div>
-    </section>
-    <section aria-labelledby="decision-title">
-      <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="decision-title">Calling a pickup or drop-off</h2><div class="s-rule"></div></div>
-        <div class="controls-pair">
-          <div class="prose">
-            <p>I divide <span class="signal-term"><i>g</i> + <i>a</i><sub>z</sub></span> by estimated vertical thrust and multiply by a fixed thrust scale. Under the force balance, that signal tracks inverse mass. It falls at pickup and rises at drop-off.</p>
-            <p>At each update I compare the two latest samples with the mean of the four before them. Both must be below the lower threshold for a pickup or above the upper threshold for a drop-off.</p>
-          </div>
-          <figure class="controls-figure">
-            <a href="pickup-decision.png">
-              <img src="pickup-decision.png" width="1080" height="548" loading="lazy" alt="Four reference samples sit near 12.2 meters per second squared. Two samples after pickup fall below the threshold. The second sample is circled at 76 milliseconds.">
-            </a>
-            <figcaption>SkyJEPA pickup. The dashed threshold comes from the four orange samples. The second green sample triggers the alert at 76 ms.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-    <section aria-labelledby="results-title">
-      <div class="wrap">
-        <div class="s-header"><h2 class="s-label" id="results-title">Flight replay</h2><div class="s-rule"></div></div>
-        <p class="prose">V1 flagged single-sample jumps in acceleration after adjusting for motor commands and tilt. With the motor model and two-sample rule, V2 cut false alerts from 154 to 29 on the same 200 simulated development flights. It correctly classified 161 of 163 events with a median delay of 97 ms.</p>
         <div class="payload-links">
+          <a class="mono-link" href="https://github.com/EmilianoVB/invisible-payload-matlab/blob/24da2c1d19f85af5882ad59fc27b0869e8c1a07f/docs/V2.md">MATLAB benchmark (repository access required) <span class="arrow" aria-hidden="true">↗</span></a>
           <a class="mono-link" href="https://huggingface.co/datasets/edgarmoreau/skyjepa-mission-5k/tree/ef3ec47cb9ba1d1ef4b412b709e568e60ef223f6">SkyJEPA dataset <span class="arrow" aria-hidden="true">↗</span></a>
         </div>
+      </div>
+    </section>
+
+    <section id="history" aria-labelledby="history-title">
+      <div class="wrap">
+        <div class="s-header"><h2 class="s-label" id="history-title">Project history</h2><div class="s-rule"></div></div>
+        <ul class="bullets plain">
+          <li><strong>V1 · Acceleration residual</strong> I built the replay benchmark and used jumps in vertical acceleration as a baseline. For V1, I predicted vertical acceleration with a linear fit to the tilt-adjusted motor sum. I flagged single-sample jumps in the residual, the difference between measured and predicted acceleration, and used the sign to tell pickups from drop-offs.</li>
+          <li><strong>V2 · Current detector</strong> I added actuator lag, inverse-mass normalization, and two-sample confirmation. On the same 200 flights, V2 matched 161 events compared with 124 for the retuned V1. False alerts dropped from 154 to 29 (81%), and median delay rose from 46.6 to 97.2 ms.</li>
+        </ul>
       </div>
     </section>
   </main>
